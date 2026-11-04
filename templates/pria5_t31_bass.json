@@ -1,0 +1,59 @@
+{
+  "schema": 2,
+  "name": "Pria 5 Tuning 31 (bass management variant)",
+  "image": "pria5_t31_bass.bin",
+  "program_sha256": "1297bd3b8dda79f1",
+  "dsp_i2c": "0x34",
+  "coefficient_order": [
+    "B0",
+    "B1",
+    "B2",
+    "A1",
+    "A2"
+  ],
+  "a_coefficients_negated": true,
+  "outputs": {
+    "woofer": {
+      "dac": "DAC1",
+      "role": "woofer",
+      "speaker": "main",
+      "biquad_params": [
+        2,
+        7,
+        12,
+        17,
+        22,
+        27,
+        32,
+        37,
+        42,
+        47
+      ],
+      "fixed": 2,
+      "delay": null
+    },
+    "tweeter": {
+      "dac": "DAC0",
+      "role": "tweeter",
+      "speaker": "main",
+      "biquad_params": [
+        52,
+        57,
+        62,
+        67
+      ],
+      "fixed": 0,
+      "delay": {
+        "param": 123,
+        "max": 4
+      }
+    }
+  },
+  "notes": {
+    "untouched": "params 0-1 and 72-203 (bass management, limiters, volume): never written",
+    "verified": "2026-11-02: all 14 Tuning 31 CSV filters found at these slots to 5.23 rounding; live RAM write/readback and EEPROM page write/readback both pass",
+    "delay": "integer samples; max 4 from the Delay1 block (CtrlMax0) in the Pria 5 projects",
+    "fixed": "woofer slots 0-1 are the 50 Hz excursion-protection high-passes; the tuner keeps them",
+    "program_sha256": "first 16 hex of sha256 over the program-RAM message; the tuner refuses a board running a different program"
+  }
+}

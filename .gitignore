@@ -1,0 +1,12 @@
+# your board's EEPROM backups and tuning reports stay on your machine
+backups/
+reports/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+app/node_modules/
+app/src-tauri/target/
+app/src-tauri/gen/
+app/src-tauri/binaries/
+app/sidecar/.build/

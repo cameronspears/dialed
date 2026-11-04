@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11141b" media="(prefers-color-scheme: dark)">
+  <title>Dialed</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="light" aria-hidden="true" data-craft-light><i></i><i></i><i></i></div>
+  <div class="grain" aria-hidden="true" data-craft-light></div>
+
+  <header class="bar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6.5"/><path d="M5.5 12h13" class="flat"/><circle cx="18.5" cy="12" r="1.9" class="dot"/></svg>
+      <span>Dialed</span>
+    </div>
+    <ol class="rail" id="rail" aria-label="Progress">
+      <li data-phase="connect"><span>Connect</span></li>
+      <li data-phase="speaker"><span>1 · Tune the speaker</span></li>
+      <li data-phase="room"><span>2 · Fit it to your room</span></li>
+      <li data-phase="listen"><span>Listen</span></li>
+    </ol>
+    <div class="bar-end">
+      <span class="badge" id="demo-badge" hidden><i></i>Demo</span>
+      <button class="link" id="stop" hidden>Stop</button>
+    </div>
+  </header>
+
+  <main id="stage" aria-live="polite"></main>
+
+  <div class="toast glass" id="toast" role="status" hidden></div>
+</body>
+</html>

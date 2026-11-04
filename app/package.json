@@ -1,0 +1,17 @@
+{
+  "name": "dialed-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "preview": "node dev/bridge.mjs",
+    "dev": "tauri dev",
+    "build": "tauri build --bundles app",
+    "sidecar": "sh sidecar/build.sh",
+    "package": "sh sidecar/build.sh && tauri build --config src-tauri/tauri.bundle.conf.json",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.4"
+  }
+}
