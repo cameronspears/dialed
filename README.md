@@ -9,6 +9,14 @@ listen, save. No settings to choose.
 > board's boot memory (always after a backup and your yes). Try it only if
 > you're comfortable restoring a backup.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/results-dark.jpg"><img src="docs/images/results-light.jpg" alt="Dialed's results screen: the speakers' response before and after, and what was fixed at the seat"></picture>
+
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/welcome-dark.jpg"><img src="docs/images/welcome-light.jpg" alt="Welcome screen" width="32%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/setup-dark.jpg"><img src="docs/images/setup-light.jpg" alt="Setup: Dialed found a stereo pair of 2-way speakers" width="32%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/measure-dark.jpg"><img src="docs/images/measure-light.jpg" alt="Measuring: where the mic goes, and what it hears" width="32%"></picture>
+</p>
+
 ## What it does
 
 1. **Finds your wiring.** One speaker or two, 2-way or 3-way, with or without a
