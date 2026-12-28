@@ -1,13 +1,15 @@
 # Dialed app
 
+Dialed is retired. These notes document the prototype. If a save stopped,
+[check your backup](../README.md#if-a-write-stops) before rebuilding the app.
+
 The desktop wizard for Dialed: plug in, follow the mic, listen, save. Tauri 2
 (Rust shell + web UI in `ui/`). The tuner itself stays the Python core in
 `../dialed`, which the shell runs as a child process speaking JSON lines
 (`python -m dialed.run --json`, protocol in `dialed/ui.py`).
 
-Why Python stays: a real run is minutes of sweeps, bursts and mic moves; the
-maths between them takes seconds. The core is verified, so v1 ships it as a
-bundled sidecar. Port hot paths to Rust only if real-hardware profiling says so.
+The original plan was to bundle the Python code with the desktop app.
+I didn't test that bundle or run the full tuning process on a physical board.
 
 ## Run it
 
@@ -88,7 +90,7 @@ serial where macOS reports it, else the newest.
 - The demo room is boomy (`room_boom=1.6`). Results show what room EQ fixed,
   which dips it left alone and why, and one tip; the seat chart marks both.
 
-## Not verified yet
+## What remains untested
 
 - A run on the real KPX + UMIK-1 from the app (only the simulator).
 - Clicking through the packaged Tauri window itself (same UI code as the preview).

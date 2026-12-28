@@ -1,9 +1,12 @@
-# Dialed: one-click tuning for Dayton KABD-250 speakers
+# Dialed design notes
+
+I retired Dialed on December 28, 2026. This page preserves the original plan
+and test results. See [recovery instructions](README.md#if-a-write-stops) for existing boards.
 
 Working name. Goal: Dirac-style plug and play. Plug in board + mic, click Start,
 follow the prompts, done. No SigmaStudio, no filter knowledge. Mac and Windows.
 
-## What the user does
+## How to start
 1. Plug the KPX (board) and a USB measurement mic into the computer.
 2. Pick "2-way speaker" or "stereo pair". That is the only choice.
 3. Hold the mic 30 cm in front of the speaker. Click Start. The app plays quiet

@@ -1,9 +1,12 @@
-# Engines: one-time SigmaStudio build
+# SigmaStudio engines
+
+Dialed is retired. These are prototype notes. For an interrupted install,
+[check the saved program](README.md#if-a-write-stops) first.
 
 An engine is a fixed DSP program with empty, flat filter slots and delays per
 output. Dialed fills the slots (crossovers, EQ, protection, room correction,
 levels, delays) from the Mac. You build each engine once in SigmaStudio on
-Windows. After that it installs on any board from the Mac:
+Windows. The original command to install it from a Mac on a compatible board was
 
 ```bash
 python -m dialed.engine install templates/<engine>.json
@@ -17,7 +20,7 @@ matches it to a template.
 All outputs: 15 filter slots. Delays are in samples at 48 kHz.
 
 Save each as `templates/<engine>.json` + `.bin` with exactly these names:
-Dialed picks the engine for the user's wiring by name (`dialed/layout.py`).
+Dialed picks the engine for your wiring by name (`dialed/layout.py`).
 Build `two_way_stereo` first: it is also the wiring probe (4 outputs it can
 play one at a time, loaded into working memory only). Without it, only the
 2-output engines can be told apart.
