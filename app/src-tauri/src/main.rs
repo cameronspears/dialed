@@ -45,7 +45,7 @@ fn core_command(demo: Option<&str>) -> Command {
     cmd
 }
 
-/// Ask the core to stop (it puts the speaker back as it was), then make sure.
+/// Ask the core to stop. It checks interrupted writes on the next connection.
 fn stop_core(core: &Core) {
     if let Some(mut stdin) = core.stdin.lock().unwrap().take() {
         let _ = stdin.write_all(b"{\"type\":\"cancel\"}\n");
@@ -138,7 +138,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![start, send, stop, open_report])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { .. } = event {
-                // closing mid-run is a "no": the core restores the speaker first
+                // Closing declines any pending prompt.
                 stop_core(&window.state::<Core>());
             }
         })

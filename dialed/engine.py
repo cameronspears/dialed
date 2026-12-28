@@ -23,10 +23,9 @@ import argparse
 import hashlib
 import json
 import re
-import time
 from pathlib import Path
 
-from . import adau1701, biquad as bq, dynamics, eeprom, topology
+from . import adau1701, biquad as bq, dynamics, eeprom, recovery, topology
 
 ROLES = ("sub", "woofer", "mid", "tweeter", "full")
 DYN = {"Lo": ("lo", 2, 2), "Hi": ("hi", 2, 2), "Detect": ("detect", 3, 4), "Loud": ("loud", 1, 1),
@@ -148,10 +147,7 @@ def install(board, image, ask=input, log=print, backup_dir="backups"):
     """Put an engine on the board: back up, write the boot memory (changed
     pages only, verified), then load it live."""
     old = board.read_eeprom()
-    Path(backup_dir).mkdir(parents=True, exist_ok=True)
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    bk = Path(backup_dir) / f"eeprom-before-install-{stamp}.bin"
-    bk.write_bytes(old)
+    bk = recovery.backup(backup_dir, "install", old)
     log(f"Current speaker program backed up to {bk.name}.")
     if old == image:
         log("This engine is already installed.")
@@ -159,7 +155,7 @@ def install(board, image, ask=input, log=print, backup_dir="backups"):
     if ask(f"Replace the speaker's DSP program with '{board.t['name']}'? [y/N] ").strip().lower() != "y":
         log("Nothing changed.")
         return None
-    pages = board.write_eeprom(image, old, backup_dir)
+    pages = board.write_eeprom(image, old, backup_dir, backup=bk)
     board.load_live(image)
     board.check_program()
     log(f"Installed ({pages} memory pages written, verified) and running.")
@@ -199,7 +195,12 @@ def main():
         img = (tp.parent / t["image"]).read_bytes()
         if program_hash(img) != t["program_sha256"]:
             raise SystemExit("Template and image don't belong together.")
-        install(Board(tp, USBi()), img, backup_dir=str(root / "backups"))
+        usbi = USBi()
+        result = recovery.recover(usbi, root / "backups")
+        if result:
+            print(result.title, result.text)
+            return
+        install(Board(tp, usbi), img, backup_dir=str(root / "backups"))
 
 
 if __name__ == "__main__":

@@ -133,7 +133,7 @@ async function begin(demo) {
   } catch (e) {
     fail(String(e), null);
   }
-  $("#stop").hidden = false;
+  $("#stop").hidden = S.finished;
 }
 
 /* ---------- connect ---------- */
@@ -187,6 +187,34 @@ function onDetect(e) {
   connectScreen(e.items, e.ready);
   if (e.ready) { later(() => sleep(1600)); return; }
   rescan = setTimeout(() => transport.send({ type: "retry" }).catch(() => {}), 2500);
+}
+
+function stopped() {
+  if (S.finished) return;
+  S.finished = true;
+  S.confirm = null;
+  clearTimeout(rescan);
+  welcome().then(() => toast("Stopped. Start again to check the saved program."));
+}
+
+function restoreScreen(e) {
+  clearTimeout(rescan);
+  show(() => {
+    const el = h(`<section class="screen single" data-screen="restore">
+      <div class="copy">
+        <h1>The update stopped partway.</h1>
+        <p class="lead">The board holds part of the new program. Restore the backup only if this is the board you were updating.</p>
+        <p class="quiet">${esc(e.text)}</p>
+        <div class="actions">
+          <button class="btn secondary" id="no" data-autofocus><span>Not now</span></button>
+          <button class="btn primary" id="yes"><span>Restore backup</span></button>
+        </div>
+      </div>
+    </section>`);
+    $("#yes", el).onclick = () => answer("restore", true, $("#yes", el), "Restoring…");
+    $("#no", el).onclick = () => answer("restore", false);
+    return el;
+  });
 }
 
 /* ---------- engine install ---------- */
@@ -594,8 +622,8 @@ function doneScreen(e) {
     const el = h(`<section class="screen single" data-screen="done">
       <div class="copy">
         <div class="seal ${saved ? "" : "neutral"}">${saved ? CHECK.replace('stroke-width="2"', 'stroke-width="1.8"') : `<svg viewBox="0 0 16 16"><path d="M4 8h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`}</div>
-        <h1>${saved ? `Saved to your ${spkWord()}.` : "Nothing changed."}</h1>
-        <p class="lead">${saved ? `${isPair() ? "They keep" : "It keeps"} this tuning after power-off. The old one is backed up on this computer.` : esc(e.text || `Your ${spkWord()} ${isPair() ? "are" : "is"} back exactly how ${isPair() ? "they were" : "it was"}. You can tune again any time.`)}</p>
+        <h1>${saved ? `Saved to your ${spkWord()}.` : esc(e.title || (e.early ? "Installation skipped." : "Tuning discarded."))}</h1>
+        <p class="lead">${saved ? `${isPair() ? "They keep" : "It keeps"} this tuning after power-off. The old one is backed up on this computer.` : esc(e.text || "Dialed checked the previous tuning on the board.")}</p>
         <div class="actions">
           ${e.report ? `<button class="btn secondary" id="rep"><span>Open report</span></button>` : ""}
           <button class="btn primary" id="fin" data-autofocus><span>Done</span></button>
@@ -646,19 +674,17 @@ transport.on("core", (line) => {
     case "result": resultScreen(e); break;
     case "confirm":
       S.confirm = e;
+      if (e.id === "restore") restoreScreen(e);
       if (e.id === "install") later(() => { const y = current && $("#yes", current); if (y) y.disabled = false; });
       break;
     case "done": doneScreen(e); break;
     case "error": fail(e.text, e.detail, e.kind); break;
-    case "cancelled":
-      S.finished = true;
-      if (current?.dataset.screen !== "welcome") welcome().then(() => toast("Stopped. Your speaker is back how it was."));
-      break;
+    case "cancelled": stopped(); break;
   }
 });
 transport.on("core-exit", (e) => {
   if (e.run !== S.run || S.finished) return;
-  fail("Dialed's tuner stopped unexpectedly. Your speaker was put back how it was. Try again.", `exit code ${e.code}`);
+  fail("Dialed stopped unexpectedly. Reconnect the same board and start again to check the saved program.", `exit code ${e.code}`);
 });
 
 /* ---------- keys and the stop button ---------- */
@@ -674,15 +700,19 @@ stopBtn.onclick = () => {
   if (stopBtn.dataset.arm) {
     delete stopBtn.dataset.arm;
     stopBtn.textContent = "Stop";
-    S.finished = true;
-    transport.stop();
     stopBtn.hidden = true;
-    if (S.place === null && current?.dataset.scene) status(current, "Stopping and putting the speaker back…");
-    setTimeout(() => { if (current?.dataset.screen !== "welcome") { welcome(); toast("Stopped. Your speaker is back how it was."); } }, 1200);
+    S.confirm = null;
+    if (S.place === null && current?.dataset.scene) status(current, "Stopping…");
+    const run = S.run;
+    transport.stop().then(() => {
+      if (run === S.run) stopped();
+    }).catch((err) => {
+      if (run === S.run && !S.finished) fail("Dialed couldn't confirm that tuning stopped.", String(err));
+    });
     return;
   }
   stopBtn.dataset.arm = "1";
-  stopBtn.textContent = "Stop and undo?";
+  stopBtn.textContent = "Stop now?";
   setTimeout(() => { delete stopBtn.dataset.arm; stopBtn.textContent = "Stop"; }, 3000);
 };
 

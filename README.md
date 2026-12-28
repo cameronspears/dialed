@@ -39,6 +39,22 @@ tweeter is caught before any full-range sweep. A board running a program
 Dialed doesn't know is never touched without your yes. Custom engines are
 left exactly as they are.
 
+## If a write stops
+
+Reconnect the same board to the same computer. Start Dialed the same way
+you did before. The app and command line may save backups in different
+folders.
+
+Dialed checks the whole saved program. If it matches the backup or the
+complete new program, Dialed tells you which one it found. If only part
+of the new program made it onto the board, choose **Restore backup**.
+Dialed asks first and checks every byte after the restore. **Not now**
+keeps the backup for later.
+
+If the contents don't match either program or a known point between writes,
+Dialed stops. Keep the backups folder intact. Recovery needs a backup from
+this version of Dialed. We've tested recovery only in the simulator.
+
 ## You need
 
 - A Dayton KABD-230/250/4100 and a KPX (switches set to USBi and IIC)

@@ -61,10 +61,9 @@ serial where macOS reports it, else the newest.
 
 ## Safety (kept in the core, the UI only forwards answers)
 
-- Save and engine install are the core's own `[y/N]` questions. Only an
-  explicit `{"type": "answer", "id": ..., "yes": true}` for that question is a
-  yes; anything else, closing the window or Stop is a no, and the speaker is
-  put back as it was.
+- Dialed asks you to confirm each save, install or restore.
+  Closing the window or pressing Stop declines a pending prompt. Neither
+  can undo a write that has already started. [Check the saved program](../README.md#if-a-write-stops).
 - Backups before every EEPROM write; the KPX's own EEPROM is never written;
   unknown DSP programs are refused (or the engine is offered, with a backup);
   the wiring/tweeter check runs before any full-range sweep.
@@ -74,8 +73,8 @@ serial where macOS reports it, else the newest.
 - Demo mode, every screen, light and dark, in the browser preview: connect,
   engine install, 16 mic placements, results, listen, save, done; plus
   "Not now" on the install, and Stop mid-run.
-- Over the JSON protocol: cancel restores the speaker, "no" discards, any
-  answer that isn't an explicit yes is a no. All `tests/` still pass.
+- In the simulator, declining a save restores the previous live tuning.
+  If the connection drops, Dialed checks the saved program on reconnect.
 - The release `.app` builds (4 MB) and starts the core.
 - Single, pair and pair + sub, end to end in the preview: `2-way tight`,
   `3-way ported` (kept old) and `2.1` (saved). The demo speaker toggle sits on

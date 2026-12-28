@@ -15,15 +15,16 @@ Events out (one JSON object per line, field "type"):
   curves     phase, series [{name, role, db}]   (what the mic just heard)
   log / note text   (note = a warning worth showing)
   result     summary + before/after curves
-  confirm    id ("save" | "install"), text. Answer No unless the app says yes.
+  confirm    id ("save" | "install" | "restore"), text. Answer No unless the app says yes.
   done       result ("saved" | "discarded"), report (PNG path), summary
+             or result "recovery", title and text describing the check
   error      text, detail      cancelled
 Replies in: {"type": "ready"} | {"type": "answer", "id", "yes"} | {"type": "retry"} |
             {"type": "skip_cal"} | {"type": "cancel"}
 
-Safety stays in the core: the save and the engine install are the core's
-own [y/N] questions; only an explicit {"answer", yes: true} for that id
-becomes "y". Anything else, a closed pipe or a cancel, is No.
+The core asks before saving, installing or restoring. Only an explicit
+{"type": "answer", "yes": true} with a matching id becomes "y".
+Closing the app or cancelling declines a pending prompt.
 """
 import _thread
 import json
@@ -38,7 +39,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import audio, biquad as bq, engine, layout, measure, run as R, topology
+from . import audio, biquad as bq, engine, layout, measure, recovery, run as R, topology
 
 ROOT = Path(__file__).resolve().parent.parent
 F = R.F
@@ -328,7 +329,7 @@ def _install(board, image, backup_dir, text):
     pages = engine.install(board, image, ask=lambda p: confirm("install", p.split("[y/N]")[0].strip()),
                            log=lambda s: emit("log", text=s), backup_dir=backup_dir)
     if pages is None:
-        emit("error", text="Your speaker is exactly as it was. Dialed can only tune a speaker that runs its engine.",
+        emit("error", text="Dialed skipped this installation. It can only tune a speaker that runs its engine.",
              detail=None, kind="install_declined")
         return False
     emit("installed", name=board.t["name"])
@@ -393,6 +394,10 @@ def hardware(cal=None, cal90=None, out=None, mic=None, template=None):
                               fix="Plug the KPX into this computer and the speaker board. Set its two "
                                   "switches to USBi and IIC, and switch the speaker on."))
         if usbi:
+            result = recovery.recover(usbi, backup_dir, ask=lambda p: confirm("restore", p.split("[y/N]")[0].strip()))
+            if result:
+                emit("done", result="recovery", title=result.title, text=result.text, early=True)
+                return 0
             try:
                 image = read_eeprom(usbi)
                 tpl = Path(template) if template else engine.find_template(image, ROOT / "templates")
@@ -447,11 +452,11 @@ def hardware(cal=None, cal90=None, out=None, mic=None, template=None):
 def _plain(e):
     from .usbi import I2CError
     if isinstance(e, (I2CError, IOError)) and not isinstance(e, FileNotFoundError):
-        return ("Lost contact with the speaker board. Check the KPX cable and that the speaker is on, then "
-                "start again. The speaker is back to how it was.")
+        return ("Dialed couldn't verify the speaker. Check the KPX cable and the power, then "
+                "start again with the same board to check the saved program.")
     if isinstance(e, RuntimeError):
         return str(e)
-    return "Something went wrong inside Dialed. The speaker is back to how it was. Start again."
+    return "Dialed stopped. Reconnect the same board and start again to check the saved program."
 
 
 def main(demo=None, **kw):

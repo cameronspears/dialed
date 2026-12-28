@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import audio, biquad as bq, design, dynamics as dy, measure, roomdiag, seat, topology, xover
+from . import audio, biquad as bq, design, dynamics as dy, measure, recovery, roomdiag, seat, topology, xover
 from .board import Board
 from .design import Way
 
@@ -269,6 +269,7 @@ def run(board, record=audio.play_record, out_dev=None, in_dev=None, cal=None, ca
         sens=None, event=None):
     """event(kind, **data), if given, gets the raw measurements ("stream")
     and the before/after curves ("result") for a front end (ui.py)."""
+    recovery.check_pending(backup_dir)
     board.check_program()
     outputs = board.outputs
     plans = topology.plan(outputs)
@@ -728,11 +729,11 @@ def run(board, record=audio.play_record, out_dev=None, in_dev=None, cal=None, ca
             log(f"Saved ({pages} memory pages changed, verified). It stays after power-off.")
             return "saved", summary
         board.restore(original)
-        log("Not saved. The speaker is back to how it was.")
+        log("Not saved. Dialed checked the previous live tuning.")
         return "discarded", summary
     except BaseException:
         board.restore(original)
-        log("Stopped. The speaker is back to how it was.")
+        log("Stopped. Dialed checked the live tuning. Start again to check the saved program.")
         raise
 
 
@@ -765,6 +766,11 @@ def main():
                                  template=a.template))
 
     from .usbi import USBi
+    usbi = USBi()
+    result = recovery.recover(usbi, root / "backups")
+    if result:
+        print(result.title, result.text)
+        return
     out_dev, out_name = audio.find_device("output", [a.out] if a.out else ["KABD", "Dayton"])
     in_dev, in_name = audio.find_device("input", [a.mic] if a.mic else ["UMIK"])
     if out_dev is None or in_dev is None:
@@ -778,7 +784,6 @@ def main():
     sens = audio.read_sensitivity(a.cal) if a.cal else None
     if cal is None:
         print("No mic calibration file: results above ~10 kHz will be less accurate.")
-    usbi = USBi()
     template = a.template
     if not template:
         # find the wiring and the engine for it (a custom engine is kept as is)

@@ -6,6 +6,8 @@ Run: .venv/bin/python tests/test_engine.py
 import os
 import sys
 import tempfile
+from pathlib import Path
+from unittest.mock import patch
 
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -13,7 +15,7 @@ sys.path.insert(0, HERE)
 import json  # noqa: E402
 
 import sim_world as sw  # noqa: E402
-from dialed import eeprom, engine  # noqa: E402
+from dialed import eeprom, engine, recovery, ui  # noqa: E402
 from dialed.board import Board  # noqa: E402
 
 
@@ -38,6 +40,49 @@ def fake_export(template):
                       "0x00\t, 0x00\t, 0x00\t, 0x00\t, \n")
     blocks.append("Cell Name         = Volume\nParameter Name    = vol\nParameter Address = 900\n")
     return "\n\n".join(blocks)
+
+
+def interrupted(path, old, img, tmp):
+    usb = sw.FakeUSBi(old)
+    board = Board(path, usb)
+    marker = Path(tmp) / recovery.PENDING
+    write = usb.write
+
+    def drop_after(n):
+        def send(addr, data):
+            nonlocal n
+            if not n:
+                raise IOError("offline")
+            n -= 1
+            write(addr, data)
+        return patch.object(usb, "write", send)
+
+    with drop_after(3):
+        try:
+            engine.install(board, img, ask=lambda _: "y", log=lambda _: None, backup_dir=tmp)
+            raise AssertionError("missed disconnect")
+        except IOError as exc:
+            assert "back to how it was" not in ui._plain(exc)
+    mixed = bytes(usb.eeprom)
+    assert mixed not in (old, img) and marker.exists()
+    assert recovery.recover(usb, tmp, lambda _: "n").title == "Restore skipped."
+    assert bytes(usb.eeprom) == mixed and marker.exists()
+    usb.eeprom[-1] ^= 1
+    try:
+        recovery.recover(usb, tmp, lambda _: "y")
+        raise AssertionError("unfamiliar board accepted")
+    except RuntimeError:
+        assert bytes(usb.eeprom[:-1]) == mixed[:-1] and marker.exists()
+    usb.eeprom[-1] ^= 1
+    with drop_after(1):
+        try:
+            recovery.recover(usb, tmp, lambda _: "y")
+            raise AssertionError("missed second disconnect")
+        except IOError:
+            assert marker.exists()
+    assert recovery.recover(usb, tmp, lambda _: "y").title == "Backup restored."
+    assert bytes(usb.eeprom) == old and not marker.exists()
+    assert len(list(Path(tmp).glob("eeprom-before-install-*.bin"))) == 3
 
 
 def main():
@@ -77,6 +122,8 @@ def main():
         backups = [f for f in os.listdir(tmp) if f.startswith("eeprom-before-install")]
         assert backups and open(os.path.join(tmp, backups[0]), "rb").read() == old
         print(f"  install: declined = untouched; accepted = {pages} pages, verified, running, backup kept")
+        interrupted(path, old, img, tmp)
+        print("  recovery: decline, unfamiliar board and second disconnect checked")
     print("all passed")
 
 

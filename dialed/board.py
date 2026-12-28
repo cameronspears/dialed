@@ -6,17 +6,16 @@ live slot values into the boot program so the speaker keeps them.
 """
 import hashlib
 import json
-import time
 from pathlib import Path
 
 import numpy as np
 
-from . import adau1701, eeprom
+from . import adau1701, eeprom, recovery
+from .recovery import read_eeprom
 
 DSP = 0x34
 UNITY = (1.0, 0.0, 0.0, 0.0, 0.0)
 SILENT = (0.0, 0.0, 0.0, 0.0, 0.0)
-PAGE = 32  # 24C64 write page
 
 
 class Board:
@@ -135,6 +134,8 @@ class Board:
     def restore(self, snap):
         for p, words in snap.items():
             self.write_words(p, words)
+        if self.snapshot() != snap:
+            raise IOError("Could not verify the live tuning.")
 
     # --- boot EEPROM --------------------------------------------------------
     def read_eeprom(self):
@@ -144,10 +145,6 @@ class Board:
         """Copy the live tuned slots into the boot program. Only changed 32-byte
         pages are written; the whole chip is read back and checked."""
         old = self.read_eeprom()
-        Path(backup_dir).mkdir(parents=True, exist_ok=True)
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        (Path(backup_dir) / f"eeprom-before-save-{stamp}.bin").write_bytes(old)
-
         msgs, end = eeprom.parse(old)
         pm = next(m for m in msgs if m.kind == eeprom.WRITE and m.sub == eeprom.PARAM_RAM)
         data = bytearray(pm.data)
@@ -159,18 +156,10 @@ class Board:
 
         return self.write_eeprom(new, old, backup_dir)
 
-    def write_eeprom(self, new, old, backup_dir="backups"):
-        """Write only the 32-byte pages that differ, then read the whole chip
-        back and compare."""
-        changed = 0
-        for off in range(0, len(new), PAGE):
-            if new[off:off + PAGE] != old[off:off + PAGE]:
-                self.u.write(eeprom.EEPROM_ADDR, off.to_bytes(2, "big") + new[off:off + PAGE])
-                time.sleep(0.01)  # EEPROM internal write cycle
-                changed += 1
-        if self.read_eeprom() != new:
-            raise IOError("EEPROM verify failed; previous image is in " + str(backup_dir))
-        return changed
+    def write_eeprom(self, new, old, backup_dir="backups", *, backup=None):
+        """Keep the original image until every changed page has been verified."""
+        path = backup or recovery.backup(backup_dir, "save", old)
+        return recovery.write(self.u, old, new, path)
 
     def load_live(self, image):
         """Do what the DSP does at power-up: replay the boot image's writes
@@ -182,11 +171,6 @@ class Board:
         words = eeprom.params(msgs)
         if self.read_words(0, len(words)) != words:
             raise IOError("DSP parameters don't match the image after loading")
-
-def read_eeprom(usbi):
-    return b"".join(usbi.write_read(eeprom.EEPROM_ADDR, o.to_bytes(2, "big"), 4096)
-                    for o in range(0, eeprom.EEPROM_SIZE, 4096))
-
 
 def biquads_close(a, b, tol=2e-6):
     return all(np.allclose(x, y, atol=tol) for x, y in zip(a, b))
